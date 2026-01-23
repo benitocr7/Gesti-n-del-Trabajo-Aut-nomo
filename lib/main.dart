@@ -16,6 +16,7 @@ import 'features/chat/presentation/providers/chat_provider.dart';
 import 'core/router/app_router.dart';
 
 /// Punto de entrada principal de la aplicación.
+/// Autor: Victor Montaño
 void main() async {
   // Asegura que los bindings de Flutter estén inicializados antes de ejecutar código asíncrono.
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,31 +47,32 @@ void main() async {
     MultiProvider(
       providers: [
         // Provider para Autenticación.
-        // Se verifica el estado de la sesión nada más crear el provider.
         ChangeNotifierProvider(
           create: (_) =>
               AuthProvider(authRepository: authRepository)..checkAuthStatus(),
         ),
+
         // Provider para la lógica del Chat.
         ChangeNotifierProvider(
           create: (_) => ChatProvider(chatRepository: chatRepository),
         ),
       ],
-      child: MyApp(),
+      child: const MyApp(),
     ),
   );
 }
 
 /// Widget raíz de la aplicación.
 class MyApp extends StatelessWidget {
-  MyApp({super.key});
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Flutter Chat',
+      debugShowCheckedModeBanner: false, // Quita el banner rojo de debug
+      title: 'Chat UIDE',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
         useMaterial3: true,
       ),
       // Configuración de rutas centralizada en AppRouter.
