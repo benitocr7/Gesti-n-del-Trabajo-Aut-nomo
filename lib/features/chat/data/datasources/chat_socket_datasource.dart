@@ -16,6 +16,9 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
   IO.Socket? _socket;
   bool _isConnecting = false;
 
+  // Evita procesar mensajes duplicados por ID
+  final Set<int> _receivedMessageIds = {};
+
   final StreamController<MessageModel> _messageController =
       StreamController<MessageModel>.broadcast();
 
@@ -27,7 +30,7 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
     // Evita conexiones concurrentes
     if (_isConnecting) return;
 
-    // Si ya está conectado, no hagas nada (idempotente)
+    // Si ya está conectado, no hagas nada
     if (_socket != null && _socket!.connected) return;
 
     _isConnecting = true;
@@ -36,7 +39,7 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
       final token = prefs.getString('token');
       if (token == null) return;
 
-      // Limpia cualquier socket previo para evitar sockets "huérfanos"
+      // Limpia cualquier socket previo para evitar listeners duplicados
       _safeDisposeSocket();
 
       final socket = IO.io(
@@ -50,7 +53,7 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
 
       _socket = socket;
 
-      // Muy importante: evita listeners duplicados
+      // Muy importante: eliminar listeners anteriores
       socket.off('connect');
       socket.off('disconnect');
       socket.off('new_message');
@@ -61,9 +64,13 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
 
       socket.on('new_message', (data) {
         try {
-          // data puede venir como Map<dynamic, dynamic>
           final map = Map<String, dynamic>.from(data as Map);
           final message = MessageModel.fromJson(map);
+
+          // Evitar duplicados usando ID del mensaje
+          if (_receivedMessageIds.contains(message.id)) return;
+
+          _receivedMessageIds.add(message.id);
           _messageController.add(message);
         } catch (e) {
           print('Error parsing message: $e');
@@ -87,8 +94,6 @@ class ChatSocketDataSourceImpl implements ChatSocketDataSource {
       s.off('disconnect');
       s.off('new_message');
       s.disconnect();
-      // Algunas versiones tienen dispose(); si no compila, bórralo.
-      // s.dispose();
     } catch (_) {}
 
     _socket = null;
